@@ -5,6 +5,7 @@ import { mcpRouter } from "./mcp/routes";
 import { authRouter } from "./routes/auth.routes";
 import { commerceRouter } from "./routes/commerce.routes";
 import { DomainError } from "./services/cart.service";
+import { agentRouter } from "./routes/agent.routes";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -30,6 +31,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/api", authRouter);
 app.use("/api", commerceRouter);
+app.use("/api", agentRouter);
 app.use("/mcp", mcpRouter);
 
 app.use(
