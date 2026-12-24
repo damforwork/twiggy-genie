@@ -1,6 +1,7 @@
 import "dotenv/config";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { mcpRouter } from "./mcp/routes";
 import { authRouter } from "./routes/auth.routes";
 import { commerceRouter } from "./routes/commerce.routes";
 import { DomainError } from "./services/cart.service";
@@ -8,7 +9,19 @@ import { DomainError } from "./services/cart.service";
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
 
-app.use(cors());
+app.use(
+  cors({
+    origin: true,
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "Accept",
+      "Mcp-Session-Id",
+      "Mcp-Protocol-Version",
+    ],
+    exposedHeaders: ["Mcp-Session-Id"],
+  })
+);
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
@@ -17,6 +30,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/api", authRouter);
 app.use("/api", commerceRouter);
+app.use("/mcp", mcpRouter);
 
 app.use(
   (
@@ -42,4 +56,5 @@ app.use(
 
 app.listen(PORT, () => {
   console.log(`Twiggy Genie backend listening on http://localhost:${PORT}`);
+  console.log(`MCP Streamable HTTP endpoint ready at http://localhost:${PORT}/mcp`);
 });
