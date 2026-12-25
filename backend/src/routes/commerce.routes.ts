@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
 import { authenticateBearerToken, requireAuth } from "../middleware/auth";
-import { getRestaurantMenu, searchRestaurants } from "../services/catalogue.service";
+import {
+  getRestaurantMenu,
+  searchRestaurants,
+} from "../services/catalogue.service";
 import { addToCart, clearCart, viewCart } from "../services/cart.service";
 import {
   cancelOrder,
@@ -10,7 +13,10 @@ import {
   previewOrder,
   trackOrder,
 } from "../services/order.service";
-import { orderEvents, type OrderUpdateEvent } from "../services/simulator.service";
+import {
+  orderEvents,
+  type OrderUpdateEvent,
+} from "../services/simulator.service";
 
 export const commerceRouter = Router();
 
@@ -32,10 +38,10 @@ function parseOptionalNumber(val: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-// Search restaurants with ETA, filters, and sanitized descriptions
+// Search restaurants with ETA, filters, available cuisines, and sanitized descriptions
 commerceRouter.get("/restaurants", requireAuth, async (req, res) => {
   const q = req.query;
-  const results = await searchRestaurants(req.user!, {
+  const search = await searchRestaurants(req.user!, {
     city: typeof q.city === "string" ? q.city : undefined,
     cuisine: typeof q.cuisine === "string" ? q.cuisine : undefined,
     query: typeof q.query === "string" ? q.query : undefined,
@@ -49,7 +55,7 @@ commerceRouter.get("/restaurants", requireAuth, async (req, res) => {
     includeClosed: q.includeClosed === "true",
     limit: parseOptionalNumber(q.limit),
   });
-  res.json({ restaurants: results });
+  res.json(search);
 });
 
 // Get menu for a specific restaurant (R001 - R120)
@@ -75,7 +81,9 @@ commerceRouter.get("/cart", requireAuth, async (req, res) => {
 commerceRouter.post("/cart/items", requireAuth, async (req, res) => {
   const parsed = addToCartSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid cart input", issues: parsed.error.issues });
+    res
+      .status(400)
+      .json({ error: "Invalid cart input", issues: parsed.error.issues });
     return;
   }
   const cart = await addToCart(req.user!, parsed.data);
@@ -89,8 +97,13 @@ commerceRouter.delete("/cart", requireAuth, async (req, res) => {
 
 // Live SSE order tracking stream (G3) — supports Bearer header or ?token= for browser EventSource
 commerceRouter.get("/orders/stream", async (req, res) => {
-  const queryToken = typeof req.query.token === "string" ? `Bearer ${req.query.token}` : undefined;
-  const user = await authenticateBearerToken(req.headers.authorization || queryToken);
+  const queryToken =
+    typeof req.query.token === "string"
+      ? `Bearer ${req.query.token}`
+      : undefined;
+  const user = await authenticateBearerToken(
+    req.headers.authorization || queryToken,
+  );
   if (!user) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -101,7 +114,9 @@ commerceRouter.get("/orders/stream", async (req, res) => {
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders?.();
 
-  res.write(`event: connected\ndata: ${JSON.stringify({ userId: user.id })}\n\n`);
+  res.write(
+    `event: connected\ndata: ${JSON.stringify({ userId: user.id })}\n\n`,
+  );
 
   const onUpdate = (payload: OrderUpdateEvent) => {
     res.write(`event: order_update\ndata: ${JSON.stringify(payload)}\n\n`);
@@ -129,7 +144,9 @@ commerceRouter.post("/orders/preview", requireAuth, async (req, res) => {
 commerceRouter.post("/orders", requireAuth, async (req, res) => {
   const parsed = placeOrderSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid order request", issues: parsed.error.issues });
+    res
+      .status(400)
+      .json({ error: "Invalid order request", issues: parsed.error.issues });
     return;
   }
   const order = await placeOrder(req.user!, parsed.data);

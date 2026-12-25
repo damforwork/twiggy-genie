@@ -10,6 +10,8 @@ export interface AgentSession {
   lastPreviewTurn: number | null;
   lastPreviewHighValue: boolean;
   highValueWarnedTurn: number | null;
+  lastCartShownTurn: number | null;
+  lastCartShownHash: string | null;
   updatedAt: number;
 }
 
@@ -19,7 +21,10 @@ function makeKey(userId: string, sessionId: string) {
   return `${userId}:${sessionId}`;
 }
 
-export function getOrCreateSession(userId: string, sessionId = "default"): AgentSession {
+export function getOrCreateSession(
+  userId: string,
+  sessionId = "default",
+): AgentSession {
   const key = makeKey(userId, sessionId);
   let session = sessions.get(key);
   if (!session) {
@@ -33,6 +38,8 @@ export function getOrCreateSession(userId: string, sessionId = "default"): Agent
       lastPreviewTurn: null,
       lastPreviewHighValue: false,
       highValueWarnedTurn: null,
+      lastCartShownTurn: null,
+      lastCartShownHash: null,
       updatedAt: Date.now(),
     };
     sessions.set(key, session);

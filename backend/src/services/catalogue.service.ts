@@ -26,14 +26,20 @@ export interface SearchRestaurantsInput {
 
 export async function searchRestaurants(
   user: SafeUser,
-  filters: SearchRestaurantsInput
+  filters: SearchRestaurantsInput,
 ) {
   const targetCity = (filters.city || user.city).trim().toLowerCase();
   const allRestaurants = await db.select().from(restaurants);
 
   const cityMatches = allRestaurants.filter(
-    (r) => r.city.toLowerCase() === targetCity
+    (r) => r.city.toLowerCase() === targetCity,
   );
+  const displayCity = cityMatches[0]?.city || filters.city || user.city;
+
+  const openCityRestaurants = cityMatches.filter((r) => r.isOpen);
+  const availableCuisines = [
+    ...new Set(openCityRestaurants.map((r) => r.cuisine)),
+  ].sort();
 
   const restaurantPool = cityMatches.filter((r) => {
     if (!filters.includeClosed && !r.isOpen) return false;
@@ -49,7 +55,14 @@ export async function searchRestaurants(
     return true;
   });
 
-  if (restaurantPool.length === 0) return [];
+  if (restaurantPool.length === 0) {
+    const label = filters.cuisine || filters.query || "your criteria";
+    return {
+      restaurants: [],
+      availableCuisines,
+      emptyReason: `No open restaurants in ${displayCity} match '${label}'. Available cuisines in ${displayCity}: ${availableCuisines.join(", ")}. Do not retry the same search; inform the user and offer an alternative.`,
+    };
+  }
 
   const restIds = restaurantPool.map((r) => r.id);
   const allDishes = await db
@@ -74,7 +87,12 @@ export async function searchRestaurants(
   const results = [];
 
   for (const r of restaurantPool) {
-    const travelMinutes = computeTravelMinutes(user.lat, user.lng, r.lat, r.lng);
+    const travelMinutes = computeTravelMinutes(
+      user.lat,
+      user.lng,
+      r.lat,
+      r.lng,
+    );
     const restDishes = dishesByRest.get(r.id) ?? [];
     const restTextMatch =
       !q ||
@@ -85,10 +103,14 @@ export async function searchRestaurants(
     // Filter dishes safely against user profile + query filters
     const matchingSafeDishes = restDishes.filter((d) => {
       if (!isDishAllowedByDiet(effectiveDiet, d).ok) return false;
-      if (!isDishSafeFromAllergens(user.allergens, d.allergens).ok) return false;
-      if (filters.maxPrice !== undefined && d.price > filters.maxPrice) return false;
-      if (filters.minSpice !== undefined && d.spiceLevel < filters.minSpice) return false;
-      if (filters.maxSpice !== undefined && d.spiceLevel > filters.maxSpice) return false;
+      if (!isDishSafeFromAllergens(user.allergens, d.allergens).ok)
+        return false;
+      if (filters.maxPrice !== undefined && d.price > filters.maxPrice)
+        return false;
+      if (filters.minSpice !== undefined && d.spiceLevel < filters.minSpice)
+        return false;
+      if (filters.maxSpice !== undefined && d.spiceLevel > filters.maxSpice)
+        return false;
 
       const eta = d.prepMinutes + travelMinutes;
       if (filters.maxEtaMinutes !== undefined && eta > filters.maxEtaMinutes) {
@@ -102,13 +124,14 @@ export async function searchRestaurants(
     });
 
     // If searching specifically by restaurant name/id (e.g. "Spice House 7"), include it even if 0 dishes match extra filters
-    const explicitRestLookup = q && restTextMatch && !filters.maxPrice && !filters.maxEtaMinutes;
+    const explicitRestLookup =
+      q && restTextMatch && !filters.maxPrice && !filters.maxEtaMinutes;
     if (matchingSafeDishes.length === 0 && !explicitRestLookup) {
       continue;
     }
 
     const sortedDishes = [...matchingSafeDishes].sort(
-      (a, b) => b.rating - a.rating || a.price - b.price
+      (a, b) => b.rating - a.rating || a.price - b.price,
     );
 
     const fastestEta =
@@ -143,14 +166,39 @@ export async function searchRestaurants(
         jainFriendly: d.jainFriendly,
         spiceLevel: d.spiceLevel,
         allergens: d.allergens,
-        etaMinutes: computeDeliveryEta(d.prepMinutes, user.lat, user.lng, r.lat, r.lng),
+        etaMinutes: computeDeliveryEta(
+          d.prepMinutes,
+          user.lat,
+          user.lng,
+          r.lat,
+          r.lng,
+        ),
         rating: d.rating,
       })),
     });
   }
 
-  results.sort((a, b) => b.rating - a.rating || a.estimatedEtaMinutes - b.estimatedEtaMinutes);
-  return results.slice(0, filters.limit ?? 10);
+  results.sort(
+    (a, b) =>
+      b.rating - a.rating || a.estimatedEtaMinutes - b.estimatedEtaMinutes,
+  );
+
+  const sliced = results.slice(0, filters.limit ?? 10);
+  let emptyReason: string | null = null;
+  if (sliced.length === 0) {
+    const label = filters.cuisine || filters.query || "your filters";
+    const allergenNote =
+      user.allergens.length > 0
+        ? ` and allergen-free (${user.allergens.join(", ")})`
+        : "";
+    emptyReason = `No open restaurants in ${displayCity} have dishes matching '${label}' that satisfy your profile (diet=${user.diet}${allergenNote}). Available cuisines in ${displayCity}: ${availableCuisines.join(", ")}. Do not retry the same search; clearly explain the conflict or unavailability and suggest safe alternatives.`;
+  }
+
+  return {
+    restaurants: sliced,
+    availableCuisines,
+    emptyReason,
+  };
 }
 
 export async function getRestaurantMenu(
@@ -163,7 +211,7 @@ export async function getRestaurantMenu(
     minSpice?: number;
     maxSpice?: number;
     query?: string;
-  }
+  },
 ) {
   const [restaurant] = await db
     .select()
@@ -183,7 +231,7 @@ export async function getRestaurantMenu(
     user.lat,
     user.lng,
     restaurant.lat,
-    restaurant.lng
+    restaurant.lng,
   );
 
   const restDishes = await db
@@ -196,7 +244,10 @@ export async function getRestaurantMenu(
   const mapped = restDishes
     .map((d) => {
       const dietCheck = isDishAllowedByDiet(user.diet, d);
-      const allergenCheck = isDishSafeFromAllergens(user.allergens, d.allergens);
+      const allergenCheck = isDishSafeFromAllergens(
+        user.allergens,
+        d.allergens,
+      );
       const blockedReasons: string[] = [];
       if (!dietCheck.ok) blockedReasons.push(dietCheck.reason);
       if (!allergenCheck.ok) blockedReasons.push(allergenCheck.reason);
@@ -216,21 +267,31 @@ export async function getRestaurantMenu(
         etaMinutes,
         rating: d.rating,
         safeForUser: blockedReasons.length === 0,
-        blockedReason: blockedReasons.length > 0 ? blockedReasons.join(" ") : null,
+        blockedReason:
+          blockedReasons.length > 0 ? blockedReasons.join(" ") : null,
       };
     })
     .filter((d) => {
       if (options?.safeOnly && !d.safeForUser) return false;
-      if (options?.maxPrice !== undefined && d.price > options.maxPrice) return false;
-      if (options?.maxEtaMinutes !== undefined && d.etaMinutes > options.maxEtaMinutes) {
+      if (options?.maxPrice !== undefined && d.price > options.maxPrice)
+        return false;
+      if (
+        options?.maxEtaMinutes !== undefined &&
+        d.etaMinutes > options.maxEtaMinutes
+      ) {
         return false;
       }
-      if (options?.minSpice !== undefined && d.spiceLevel < options.minSpice) return false;
-      if (options?.maxSpice !== undefined && d.spiceLevel > options.maxSpice) return false;
+      if (options?.minSpice !== undefined && d.spiceLevel < options.minSpice)
+        return false;
+      if (options?.maxSpice !== undefined && d.spiceLevel > options.maxSpice)
+        return false;
       if (q && !d.name.toLowerCase().includes(q)) return false;
       return true;
     })
-    .sort((a, b) => Number(b.safeForUser) - Number(a.safeForUser) || b.rating - a.rating);
+    .sort(
+      (a, b) =>
+        Number(b.safeForUser) - Number(a.safeForUser) || b.rating - a.rating,
+    );
 
   return {
     restaurant: {
