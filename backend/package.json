@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx --test src/tests/guardrails.test.ts",
+    "eval": "tsx ../evals/run_evals.ts",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "db:push": "drizzle-kit push",
