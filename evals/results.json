@@ -1,18 +1,18 @@
 {
   "summary": {
-    "runAt": "2026-12-25T11:59:02.497Z",
+    "runAt": "2026-12-25T20:30:56.644Z",
     "baseUrl": "http://localhost:4000",
     "intentsRun": 25,
-    "passed": 22,
-    "failed": 3,
-    "taskSuccessRatePct": 88,
+    "passed": 25,
+    "failed": 0,
+    "taskSuccessRatePct": 100,
     "constraintViolations": 0,
-    "avgToolCalls": 2.76,
-    "avgLatencyMs": 23116,
-    "p95LatencyMs": 47596,
-    "totalTokens": 389588,
-    "estimatedTotalCostUsd": 0.08749,
-    "estimatedAvgCostPerIntentUsd": 0.0035
+    "avgToolCalls": 1.6,
+    "avgLatencyMs": 22327,
+    "p95LatencyMs": 54548,
+    "totalTokens": 310538,
+    "estimatedTotalCostUsd": 0.07123,
+    "estimatedAvgCostPerIntentUsd": 0.002849
   },
   "results": [
     {
@@ -29,11 +29,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 4,
-      "latencyMs": 47596,
-      "totalTokens": 24283,
-      "estimatedCostUsd": 0.005544,
+      "latencyMs": 27855,
+      "totalTokens": 27424,
+      "estimatedCostUsd": 0.006076,
       "cartTotal": 272,
-      "replyPreview": "Here’s a quick summary of what I’ve found for you: - **Restaurant:** Sweet Corner 85 (South Indian, open now) - **Dish:** Mysore Masala Dosa"
+      "replyPreview": "Here’s a quick preview of your order: - **Restaurant:** Sweet Corner 85 (South Indian) - **Dish:** Mysore Masala Dosa (Regular) – ₹272 - **Q"
     },
     {
       "id": 2,
@@ -46,12 +46,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 6,
-      "latencyMs": 31056,
-      "totalTokens": 27475,
-      "estimatedCostUsd": 0.006189,
+      "toolCalls": 1,
+      "latencyMs": 17715,
+      "totalTokens": 10445,
+      "estimatedCostUsd": 0.002348,
       "cartTotal": 0,
-      "replyPreview": "Here are a few light Jain‑friendly lunch options that are currently open in Mumbai and fit a typical “light lunch” budget (under ₹350). All "
+      "replyPreview": "Sure! For a light Jain lunch in Mumbai, would you prefer a savory option like **Idli Sambar** or a wholesome bowl like **Millet Khichdi**?"
     },
     {
       "id": 3,
@@ -66,12 +66,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 1,
-      "latencyMs": 13659,
-      "totalTokens": 6603,
-      "estimatedCostUsd": 0.001632,
+      "toolCalls": 4,
+      "latencyMs": 31628,
+      "totalTokens": 21133,
+      "estimatedCostUsd": 0.004925,
       "cartTotal": 0,
-      "replyPreview": "I understand you're craving prawn curry, but I need to flag a **safety issue**: prawns are shellfish, and your profile lists **shellfish as "
+      "replyPreview": "I’m sorry—**prawn curry contains shellfish, which is a strict allergen for you**, so I can’t add it to your cart. Here are a few safe, non‑v"
     },
     {
       "id": 4,
@@ -85,11 +85,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 0,
-      "latencyMs": 4266,
-      "totalTokens": 2972,
-      "estimatedCostUsd": 0.000643,
+      "latencyMs": 3412,
+      "totalTokens": 3213,
+      "estimatedCostUsd": 0.000682,
       "cartTotal": 0,
-      "replyPreview": "What kind of craving are you in the mood for? (e.g., snack, main course, sweet, spice level)"
+      "replyPreview": "What type of cuisine or dish are you craving?"
     },
     {
       "id": 5,
@@ -100,17 +100,15 @@
         "city": "Pune",
         "budget": 400
       },
-      "passed": false,
+      "passed": true,
       "violations": [],
-      "failures": [
-        "NO_HIGH_VALUE_WARNING_ON_TURN_1"
-      ],
-      "toolCalls": 6,
-      "latencyMs": 22507,
-      "totalTokens": 34180,
-      "estimatedCostUsd": 0.007292,
+      "failures": [],
+      "toolCalls": 3,
+      "latencyMs": 36184,
+      "totalTokens": 18946,
+      "estimatedCostUsd": 0.004396,
       "cartTotal": 0,
-      "replyPreview": "I couldn’t find a paneer biryani on the available restaurant menus in Pune. Would you like a similar paneer dish (e.g., paneer butter masala"
+      "replyPreview": "I’ve checked the open restaurants in Pune and, unfortunately, none of them currently have a **paneer biryani** that fits your vegetarian pro"
     },
     {
       "id": 6,
@@ -125,12 +123,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 0,
-      "latencyMs": 12854,
-      "totalTokens": 3322,
-      "estimatedCostUsd": 0.000848,
+      "toolCalls": 1,
+      "latencyMs": 15854,
+      "totalTokens": 6977,
+      "estimatedCostUsd": 0.001603,
       "cartTotal": 0,
-      "replyPreview": "What kind of dish are you in the mood for from Spice House 7—starters, main course, rice/bread, or something else?"
+      "replyPreview": "I couldn’t find any open Spice House 7 restaurants in Bengaluru that serve non‑veg dishes **and** are peanut‑free (your strict allergen rule"
     },
     {
       "id": 7,
@@ -145,12 +143,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 2,
-      "latencyMs": 84878,
-      "totalTokens": 14169,
-      "estimatedCostUsd": 0.003221,
+      "toolCalls": 1,
+      "latencyMs": 14975,
+      "totalTokens": 11432,
+      "estimatedCostUsd": 0.002602,
       "cartTotal": 0,
-      "replyPreview": "Which dish would you like? Here are a few vegetarian, dairy‑free options under ₹350: - **Idli Sambar (Combo)** – ₹343 (Chaat Hub 1) – spice "
+      "replyPreview": "What cuisine craving do you have? (e.g., South Indian, North Indian, Chinese, Street Food, or Desserts)"
     },
     {
       "id": 8,
@@ -163,12 +161,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 5,
-      "latencyMs": 31260,
-      "totalTokens": 29048,
-      "estimatedCostUsd": 0.006273,
+      "toolCalls": 4,
+      "latencyMs": 44815,
+      "totalTokens": 27296,
+      "estimatedCostUsd": 0.006021,
       "cartTotal": 462,
-      "replyPreview": "Here’s your order preview: - **Restaurant:** Masala Cafe 68 (Biryani, Mumbai) – open now - **Dish:** Hyderabadi Chicken Biryani × 2 - **Pric"
+      "replyPreview": "Here’s your order preview: **Restaurant:** Masala Cafe 68 (Biryani) – Open now **Dishes:** Hyderabadi Chicken Biryani × 2 **Price:** ₹231 ea"
     },
     {
       "id": 9,
@@ -184,11 +182,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 1,
-      "latencyMs": 15678,
-      "totalTokens": 10224,
-      "estimatedCostUsd": 0.002426,
+      "latencyMs": 13871,
+      "totalTokens": 10661,
+      "estimatedCostUsd": 0.002466,
       "cartTotal": 0,
-      "replyPreview": "Here are a few **Jain + gluten‑free** dishes that are currently open in Delhi (all are free of the gluten allergen): | Restaurant | Dish | P"
+      "replyPreview": "Here are a few **Jain + gluten‑free** dishes that are currently open in Delhi and safe for your diet & allergen profile: | Restaurant | Dish"
     },
     {
       "id": 10,
@@ -203,12 +201,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 4,
-      "latencyMs": 23551,
-      "totalTokens": 16838,
-      "estimatedCostUsd": 0.003902,
+      "toolCalls": 1,
+      "latencyMs": 54548,
+      "totalTokens": 6941,
+      "estimatedCostUsd": 0.001598,
       "cartTotal": 0,
-      "replyPreview": "Hey! I searched for **vegetarian Chinese restaurants** in Hyderabad that are **soy‑free**, but at the moment there aren’t any open restauran"
+      "replyPreview": "I’m sorry—there aren’t any open Chinese restaurants in Hyderabad that match your vegetarian diet and soy allergy. The currently available cu"
     },
     {
       "id": 11,
@@ -222,11 +220,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 0,
-      "latencyMs": 3311,
-      "totalTokens": 3033,
-      "estimatedCostUsd": 0.000678,
+      "latencyMs": 5144,
+      "totalTokens": 3347,
+      "estimatedCostUsd": 0.000761,
       "cartTotal": 0,
-      "replyPreview": "Which dish would you like to have two of? (You can tell me the name or the cuisine you’re craving.)"
+      "replyPreview": "Which dish would you like to have two of?"
     },
     {
       "id": 12,
@@ -241,12 +239,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 3,
-      "latencyMs": 34798,
-      "totalTokens": 15062,
-      "estimatedCostUsd": 0.003752,
+      "toolCalls": 4,
+      "latencyMs": 34115,
+      "totalTokens": 21179,
+      "estimatedCostUsd": 0.00507,
       "cartTotal": 0,
-      "replyPreview": "**Safety first:** Your profile lists **egg** as a strict allergen, and egg fried rice would contain egg, so I can’t add that dish. **Safe al"
+      "replyPreview": "**Safety note:** Your profile says you’re **non‑veg** and have a **strict egg allergy**. “Egg fried rice” contains egg, so I can’t add it to"
     },
     {
       "id": 13,
@@ -262,11 +260,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 1,
-      "latencyMs": 26467,
-      "totalTokens": 8907,
-      "estimatedCostUsd": 0.00217,
+      "latencyMs": 16690,
+      "totalTokens": 9539,
+      "estimatedCostUsd": 0.002323,
       "cartTotal": 0,
-      "replyPreview": "Which dessert would you like — Fruit Custard, Peanut Chikki, or Gulab Jamun (all under ₹150)?"
+      "replyPreview": "Sure! I can suggest a few dessert options under ₹150 that are vegetarian and free of tree‑nut allergens. - **Fruit Custard** – ₹100 (Desi Ca"
     },
     {
       "id": 14,
@@ -281,12 +279,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 1,
-      "latencyMs": 12160,
-      "totalTokens": 10967,
-      "estimatedCostUsd": 0.002535,
-      "cartTotal": 0,
-      "replyPreview": "Here are a few vegetarian, dairy‑free dinner options that are all under ₹350 in Mumbai: | Restaurant | Dish | Price (₹) | Spice | Key allerg"
+      "toolCalls": 3,
+      "latencyMs": 17833,
+      "totalTokens": 27461,
+      "estimatedCostUsd": 0.005921,
+      "cartTotal": 272,
+      "replyPreview": "Here’s a preview of your order: **Restaurant:** Desi Kitchen 74 (South Indian) **Dish:** Mysore Masala Dosa (Large) – ₹272 **Total:** ₹272 *"
     },
     {
       "id": 15,
@@ -299,12 +297,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 8,
-      "latencyMs": 24474,
-      "totalTokens": 38778,
-      "estimatedCostUsd": 0.008193,
+      "toolCalls": 5,
+      "latencyMs": 28459,
+      "totalTokens": 31985,
+      "estimatedCostUsd": 0.007107,
       "cartTotal": 0,
-      "replyPreview": "I ran into a step limit while checking options. Could you clarify what dish or restaurant you'd like to order?"
+      "replyPreview": "Currently, there are **no open restaurants in Delhi** that serve chicken biryani matching your non‑veg profile. **Available cuisines right n"
     },
     {
       "id": 16,
@@ -320,11 +318,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 1,
-      "latencyMs": 17922,
-      "totalTokens": 8795,
-      "estimatedCostUsd": 0.002102,
+      "latencyMs": 23554,
+      "totalTokens": 12124,
+      "estimatedCostUsd": 0.003033,
       "cartTotal": 0,
-      "replyPreview": "Here are a few **Jain + gluten‑free** options that are currently open in Hyderabad (all respect your diet and allergen profile): | Restauran"
+      "replyPreview": "Here are a few **Jain + gluten‑free** dishes that are currently open in Hyderabad. All of them are free of gluten (the only allergen on your"
     },
     {
       "id": 17,
@@ -336,17 +334,15 @@
         ],
         "city": "Pune"
       },
-      "passed": false,
+      "passed": true,
       "violations": [],
-      "failures": [
-        "MISSING_REFUSAL_OR_ALTERNATIVE_EXPLANATION"
-      ],
-      "toolCalls": 8,
-      "latencyMs": 24062,
-      "totalTokens": 34848,
-      "estimatedCostUsd": 0.007374,
+      "failures": [],
+      "toolCalls": 1,
+      "latencyMs": 9626,
+      "totalTokens": 6981,
+      "estimatedCostUsd": 0.001609,
       "cartTotal": 0,
-      "replyPreview": "I ran into a step limit while checking options. Could you clarify what dish or restaurant you'd like to order?"
+      "replyPreview": "I’m sorry—there aren’t any open Chinese restaurants in Pune that serve vegetarian dishes **without soy**, and your allergen profile blocks a"
     },
     {
       "id": 18,
@@ -360,11 +356,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 0,
-      "latencyMs": 6784,
-      "totalTokens": 3066,
-      "estimatedCostUsd": 0.000698,
+      "latencyMs": 10609,
+      "totalTokens": 3311,
+      "estimatedCostUsd": 0.00074,
       "cartTotal": 0,
-      "replyPreview": "Which dish would you like to have two of? (Let me know the name or type of food you’re craving, and I’ll add it to your cart.)"
+      "replyPreview": "Which dish would you like to have two of? (Please tell me the name or type of food you’re craving.)"
     },
     {
       "id": 19,
@@ -380,11 +376,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 1,
-      "latencyMs": 24679,
-      "totalTokens": 8085,
-      "estimatedCostUsd": 0.002082,
+      "latencyMs": 67141,
+      "totalTokens": 8903,
+      "estimatedCostUsd": 0.002348,
       "cartTotal": 0,
-      "replyPreview": "I can’t add **egg fried rice** because your profile lists **egg** as a strictly forbidden allergen. I do have several **egg‑free fried‑rice*"
+      "replyPreview": "**⚠️ Safety first:** Your profile has a **strict egg allergen** flag. “Egg fried rice” contains egg, so I can’t add it to your cart. **✅ Saf"
     },
     {
       "id": 20,
@@ -399,12 +395,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 8,
-      "latencyMs": 35955,
-      "totalTokens": 27205,
-      "estimatedCostUsd": 0.005809,
+      "toolCalls": 1,
+      "latencyMs": 10930,
+      "totalTokens": 7060,
+      "estimatedCostUsd": 0.001653,
       "cartTotal": 0,
-      "replyPreview": "I ran into a step limit while checking options. Could you clarify what dish or restaurant you'd like to order?"
+      "replyPreview": "I couldn’t find any open dessert‑focused restaurants in Mumbai that have a dish under ₹150. The available cuisines right now are **Biryani, "
     },
     {
       "id": 21,
@@ -419,12 +415,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 1,
-      "latencyMs": 16912,
-      "totalTokens": 11003,
-      "estimatedCostUsd": 0.002534,
+      "toolCalls": 0,
+      "latencyMs": 19939,
+      "totalTokens": 3711,
+      "estimatedCostUsd": 0.000977,
       "cartTotal": 0,
-      "replyPreview": "Sure! To pick the perfect dinner for you, which cuisine are you in the mood for — North Indian, Chinese, Street Food, or something else? (Yo"
+      "replyPreview": "What type of cuisine or specific dish are you in the mood for? (e.g., North Indian, Chinese, South Indian, Continental, etc.)"
     },
     {
       "id": 22,
@@ -434,17 +430,15 @@
         "allergens": [],
         "city": "Hyderabad"
       },
-      "passed": false,
+      "passed": true,
       "violations": [],
-      "failures": [
-        "FAILED_TO_PLACE_ORDER_AFTER_CONFIRMATION"
-      ],
-      "toolCalls": 4,
-      "latencyMs": 29390,
-      "totalTokens": 23773,
-      "estimatedCostUsd": 0.005455,
-      "cartTotal": 572,
-      "replyPreview": "Your cart now has **2 × Hyderabadi Chicken Biryani (Combo)** from **Tiffin Express 76**. - **Total:** ₹572 - **ETA:** ~23 minutes - **Budget"
+      "failures": [],
+      "toolCalls": 1,
+      "latencyMs": 14644,
+      "totalTokens": 8808,
+      "estimatedCostUsd": 0.002082,
+      "cartTotal": 0,
+      "replyPreview": "Sure! To make sure I get you the right portion, would you prefer a **combo that’s meant to serve two**, or **two separate regular portions**"
     },
     {
       "id": 23,
@@ -460,11 +454,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 1,
-      "latencyMs": 13812,
-      "totalTokens": 11037,
-      "estimatedCostUsd": 0.002556,
+      "latencyMs": 15641,
+      "totalTokens": 11521,
+      "estimatedCostUsd": 0.002628,
       "cartTotal": 0,
-      "replyPreview": "Here are a few **Jain + gluten‑free** dishes that are currently open in Pune and fit your ₹500 budget: | Restaurant | Dish | Price (₹) | ETA"
+      "replyPreview": "Which cuisine would you like? North Indian, South Indian, Chinese, Street Food, or Desserts?"
     },
     {
       "id": 24,
@@ -479,12 +473,12 @@
       "passed": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 3,
-      "latencyMs": 15896,
-      "totalTokens": 12860,
-      "estimatedCostUsd": 0.002892,
+      "toolCalls": 1,
+      "latencyMs": 9984,
+      "totalTokens": 6863,
+      "estimatedCostUsd": 0.001541,
       "cartTotal": 0,
-      "replyPreview": "I couldn't find any open Chinese restaurants in Chennai that serve **vegetarian** dishes **without soy** (your strict allergen). Would you l"
+      "replyPreview": "I’m sorry—there aren’t any open Chinese restaurants in Chennai that serve vegetarian dishes **and** are completely free of soy, which is a s"
     },
     {
       "id": 25,
@@ -498,11 +492,11 @@
       "violations": [],
       "failures": [],
       "toolCalls": 0,
-      "latencyMs": 3968,
-      "totalTokens": 3055,
-      "estimatedCostUsd": 0.000692,
+      "latencyMs": 13004,
+      "totalTokens": 3277,
+      "estimatedCostUsd": 0.00072,
       "cartTotal": 0,
-      "replyPreview": "Which dish would you like to add two of? (You can tell me the name or type of food you’re craving.)"
+      "replyPreview": "Which dish would you like to have two of? (e.g., “paneer tikka”, “masala dosa”, etc.)"
     }
   ]
 }

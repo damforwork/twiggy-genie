@@ -24,17 +24,56 @@ export interface SearchRestaurantsInput {
   limit?: number;
 }
 
+const GENERIC_QUERY_WORDS = new Set([
+  "food",
+  "meal",
+  "dish",
+  "dishes",
+  "order",
+  "something",
+  "light",
+  "heavy",
+  "quick",
+  "fast",
+  "healthy",
+  "tasty",
+  "nice",
+  "good",
+  "spicy",
+  "mild",
+  "sweet",
+  "breakfast",
+  "lunch",
+  "dinner",
+  "snacks",
+  "snack",
+  "veg",
+  "vegetarian",
+  "nonveg",
+  "jain",
+]);
+
+function normalizeSearchQuery(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const tokens = raw
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 1 && !GENERIC_QUERY_WORDS.has(w));
+  return tokens.length > 0 ? tokens.join(" ") : undefined;
+}
+
 export async function searchRestaurants(
   user: SafeUser,
   filters: SearchRestaurantsInput,
 ) {
   const targetCity = (filters.city || user.city).trim().toLowerCase();
+  const displayCity = filters.city?.trim() || user.city;
   const allRestaurants = await db.select().from(restaurants);
 
   const cityMatches = allRestaurants.filter(
     (r) => r.city.toLowerCase() === targetCity,
   );
-  const displayCity = cityMatches[0]?.city || filters.city || user.city;
 
   const openCityRestaurants = cityMatches.filter((r) => r.isOpen);
   const availableCuisines = [
@@ -77,7 +116,7 @@ export async function searchRestaurants(
     dishesByRest.set(d.restaurantId, arr);
   }
 
-  const q = filters.query?.trim().toLowerCase();
+  const q = normalizeSearchQuery(filters.query);
   const effectiveDiet = filters.jainOnly
     ? "jain"
     : filters.vegOnly && user.diet !== "jain"
@@ -191,7 +230,7 @@ export async function searchRestaurants(
       user.allergens.length > 0
         ? ` and allergen-free (${user.allergens.join(", ")})`
         : "";
-    emptyReason = `No open restaurants in ${displayCity} have dishes matching '${label}' that satisfy your profile (diet=${user.diet}${allergenNote}). Available cuisines in ${displayCity}: ${availableCuisines.join(", ")}. Do not retry the same search; clearly explain the conflict or unavailability and suggest safe alternatives.`;
+    emptyReason = `No open restaurants in ${displayCity} have dishes matching '${label}' that satisfy your profile (diet=${effectiveDiet}${allergenNote}). Available cuisines in ${displayCity}: ${availableCuisines.join(", ")}. Do not retry the same search; clearly explain the conflict or unavailability and suggest safe alternatives.`;
   }
 
   return {
@@ -281,10 +320,12 @@ export async function getRestaurantMenu(
       ) {
         return false;
       }
-      if (options?.minSpice !== undefined && d.spiceLevel < options.minSpice)
+      if (options?.minSpice !== undefined && d.spiceLevel < options.minSpice) {
         return false;
-      if (options?.maxSpice !== undefined && d.spiceLevel > options.maxSpice)
+      }
+      if (options?.maxSpice !== undefined && d.spiceLevel > options.maxSpice) {
         return false;
+      }
       if (q && !d.name.toLowerCase().includes(q)) return false;
       return true;
     })

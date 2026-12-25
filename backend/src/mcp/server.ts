@@ -113,7 +113,7 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
     "search_restaurants",
     {
       description:
-        "Search Twiggy restaurants by city, cuisine, dish/restaurant query, diet, price, rating, spice level, and max delivery ETA. Automatically respects the authenticated user's diet and allergen profile. If empty_reason is non-null, do not loop the same search—use available_cuisines to explain or suggest safe alternatives.",
+        "Search Twiggy restaurants by city, cuisine, dish/restaurant query, diet, price, rating, spice level, and max delivery ETA. Automatically respects the authenticated user's diet and allergen profile.",
       inputSchema: {
         city: z
           .string()
@@ -128,7 +128,9 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
         query: z
           .string()
           .optional()
-          .describe("Restaurant name, ID (e.g. R001), or dish keyword"),
+          .describe(
+            "Specific restaurant name, ID (e.g. R001), or dish name (e.g. 'biryani', 'dosa'). Leave empty for generic requests like 'spicy dinner' or 'light lunch'—use min_spice, max_price, max_eta_minutes, veg_only, jain_only instead.",
+          ),
         veg_only: z
           .boolean()
           .optional()
