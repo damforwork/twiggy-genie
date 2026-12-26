@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "tsx --test src/tests/guardrails.test.ts",
+    "start": "tsx src/index.ts",
     "eval": "tsx ../evals/run_evals.ts",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
