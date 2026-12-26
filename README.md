@@ -6,7 +6,7 @@ Twiggy Genie is a three-tier food-ordering platform built across 6 Indian cities
 3. **Genie Web App** — React + TypeScript + Tailwind CSS streaming chat interface connected to our own `/mcp` endpoint, featuring expandable tool-call traces, a live cart panel, SSE real-time order tracking, and **live Bonus features** (Voice Ordering via Speech-to-Text/TTS, Hinglish support, and time-of-day context).
 
 ## Live Deployment
-- **Genie Web App:** `https://<YOUR-VERCEL-PRODUCTION-DOMAIN>.vercel.app`
+- **Genie Web App:** `https://twiggy-genie-8200x3iio-surprise-project.vercel.app/`
 - **Backend API & Remote MCP Endpoint:** `https://twiggy-genie-api-wrk9.onrender.com/mcp`
 - **Health Check:** `https://twiggy-genie-api-wrk9.onrender.com/health`
 
