@@ -32,11 +32,21 @@ const QUICK_PROMPTS = [
   "Show my cart preview",
 ];
 
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  readonly length: number;
+  [index: number]: { transcript: string };
+}
+
 interface SpeechRecognitionInstance {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   onresult:
-    | ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void)
+    | ((e: {
+        resultIndex: number;
+        results: ArrayLike<SpeechRecognitionResultLike>;
+      }) => void)
     | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
@@ -60,15 +70,23 @@ export default function App() {
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>([]);
 
-  // Bonus: Voice Ordering (STT + TTS)
+  // Bonus: Voice Ordering (STT + TTS) with English & Hindi/Hinglish toggle
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<"en-IN" | "hi-IN">("en-IN");
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, statusText]);
+
+  // Cleanup active speech recognition on unmount
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
 
   // Restore session on load
   useEffect(() => {
@@ -147,7 +165,8 @@ export default function App() {
       .replace(/\s+/g, " ")
       .trim();
     const utterance = new SpeechSynthesisUtterance(cleaned.slice(0, 350));
-    utterance.lang = "en-IN";
+    const hasHindi = /[\u0900-\u097F]/.test(cleaned);
+    utterance.lang = hasHindi ? "hi-IN" : voiceLang;
     window.speechSynthesis.speak(utterance);
   };
 
@@ -280,13 +299,30 @@ export default function App() {
     }
 
     const rec = new SpeechRec();
-    rec.lang = "en-IN";
-    rec.interimResults = false;
+    rec.lang = voiceLang;
+    rec.continuous = false;
+    rec.interimResults = true;
+
+    let sent = false;
     rec.onresult = (e) => {
-      const transcript = e.results[0]?.[0]?.transcript;
-      if (transcript) {
-        setInput(transcript);
-        void sendMessage(transcript);
+      let finalText = "";
+      let interimText = "";
+
+      for (let i = 0; i < e.results.length; i++) {
+        const res = e.results[i];
+        const chunk = res[0]?.transcript ?? "";
+        if (res.isFinal) finalText += chunk;
+        else interimText += chunk;
+      }
+
+      const liveText = (finalText || interimText).trim();
+      if (liveText) setInput(liveText);
+
+      if (finalText.trim() && !sent) {
+        sent = true;
+        rec.stop();
+        setListening(false);
+        void sendMessage(finalText.trim());
       }
     };
     rec.onerror = () => setListening(false);
@@ -517,8 +553,8 @@ export default function App() {
             <button
               type="button"
               onClick={toggleVoiceInput}
-              title="Voice ordering (English / Hinglish)"
-              className={`p-2.5 rounded-xl border transition cursor-pointer ${
+              title={`Voice ordering (${voiceLang === "hi-IN" ? "Hindi / Hinglish" : "English"})`}
+              className={`p-2.5 rounded-xl border transition cursor-pointer shrink-0 ${
                 listening
                   ? "border-rose-500 bg-rose-500/20 text-rose-300 animate-pulse"
                   : "border-slate-700 bg-slate-950 text-slate-300 hover:border-orange-500/50"
@@ -531,13 +567,31 @@ export default function App() {
               )}
             </button>
 
+            <button
+              type="button"
+              onClick={() =>
+                setVoiceLang((l) => (l === "en-IN" ? "hi-IN" : "en-IN"))
+              }
+              disabled={listening}
+              title="Switch voice recognition language (English / Hindi-Hinglish)"
+              className={`px-2.5 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer shrink-0 ${
+                voiceLang === "hi-IN"
+                  ? "border-orange-500/60 bg-orange-500/15 text-orange-300"
+                  : "border-slate-700 bg-slate-950 text-slate-300 hover:border-orange-500/50"
+              }`}
+            >
+              {voiceLang === "hi-IN" ? "हिं / HI" : "EN"}
+            </button>
+
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={sending}
               placeholder={
                 listening
-                  ? "Listening... speak your order"
+                  ? voiceLang === "hi-IN"
+                    ? "Listening (Hindi/Hinglish)... speak your order"
+                    : "Listening (English)... speak your order"
                   : "Ask Genie to order food, edit cart, or track orders..."
               }
               className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none"
