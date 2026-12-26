@@ -48,7 +48,7 @@ interface SpeechRecognitionInstance {
         results: ArrayLike<SpeechRecognitionResultLike>;
       }) => void)
     | null;
-  onerror: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -74,6 +74,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [voiceLang, setVoiceLang] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -175,6 +176,7 @@ export default function App() {
     if (!text || !token || sending) return;
 
     setInput("");
+    setVoiceError(null);
     setSending(true);
     setStatusText("Connecting to Twiggy MCP...");
 
@@ -286,7 +288,7 @@ export default function App() {
       ).webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      alert(
+      setVoiceError(
         "Voice recognition is not supported in this browser. Try Chrome or Edge.",
       );
       return;
@@ -298,12 +300,15 @@ export default function App() {
       return;
     }
 
+    setVoiceError(null);
     const rec = new SpeechRec();
     rec.lang = voiceLang;
     rec.continuous = false;
     rec.interimResults = true;
 
     let sent = false;
+    let latestTranscript = "";
+
     rec.onresult = (e) => {
       let finalText = "";
       let interimText = "";
@@ -316,7 +321,10 @@ export default function App() {
       }
 
       const liveText = (finalText || interimText).trim();
-      if (liveText) setInput(liveText);
+      if (liveText) {
+        latestTranscript = liveText;
+        setInput(liveText);
+      }
 
       if (finalText.trim() && !sent) {
         sent = true;
@@ -325,8 +333,30 @@ export default function App() {
         void sendMessage(finalText.trim());
       }
     };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
+
+    rec.onerror = (e) => {
+      setListening(false);
+      if (e.error === "language-not-supported") {
+        setVoiceError(
+          "Hindi (hi-IN) is not supported by this browser's Speech API. Use Chrome/Edge or switch to EN.",
+        );
+      } else if (e.error === "no-speech") {
+        setVoiceError(
+          "No speech detected. Check your mic input and try again.",
+        );
+      } else if (e.error !== "aborted") {
+        setVoiceError(`Voice error: ${e.error}`);
+      }
+    };
+
+    rec.onend = () => {
+      setListening(false);
+      if (!sent && latestTranscript.trim()) {
+        sent = true;
+        void sendMessage(latestTranscript.trim());
+      }
+    };
+
     recognitionRef.current = rec;
     setListening(true);
     rec.start();
@@ -542,6 +572,12 @@ export default function App() {
             <div ref={chatEndRef} />
           </div>
 
+          {voiceError && (
+            <div className="border-t border-rose-500/30 bg-rose-950/40 px-4 py-1.5 text-xs text-rose-300">
+              {voiceError}
+            </div>
+          )}
+
           {/* Input Bar */}
           <form
             onSubmit={(e) => {
@@ -569,9 +605,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() =>
-                setVoiceLang((l) => (l === "en-IN" ? "hi-IN" : "en-IN"))
-              }
+              onClick={() => {
+                setVoiceError(null);
+                setVoiceLang((l) => (l === "en-IN" ? "hi-IN" : "en-IN"));
+              }}
               disabled={listening}
               title="Switch voice recognition language (English / Hindi-Hinglish)"
               className={`px-2.5 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer shrink-0 ${
