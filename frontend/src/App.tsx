@@ -22,6 +22,8 @@ import type {
   OrderUpdateEvent,
   User,
 } from "./types";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const QUICK_PROMPTS = [
   "Order something spicy under ₹300 arriving in 30 mins",
@@ -470,9 +472,15 @@ export default function App() {
                     {!isUser && msg.toolTrace && msg.toolTrace.length > 0 && (
                       <ToolTraceCard trace={msg.toolTrace} />
                     )}
-
+                    {/* 
                     <div className="text-sm whitespace-pre-wrap leading-relaxed">
                       {msg.content || (msg.streaming ? "…" : "")}
+                    </div> */}
+
+                    <div className="text-sm leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_strong]:text-white [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-slate-700 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_td]:border [&_td]:border-slate-800 [&_td]:px-2 [&_td]:py-1">
+                      <Markdown remarkPlugins={[remarkGfm]}>
+                        {msg.content || (msg.streaming ? "…" : "")}
+                      </Markdown>
                     </div>
 
                     <div
