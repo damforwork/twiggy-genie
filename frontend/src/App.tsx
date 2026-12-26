@@ -17,6 +17,7 @@ import { api, streamChat, subscribeOrderStream } from "./api";
 import { AuthView } from "./components/AuthView";
 import { RightPanel } from "./components/RightPanel";
 import { ToolTraceCard } from "./components/ToolTraceCard";
+import { toHinglish } from "./utils/hinglish";
 import type {
   Cart,
   ChatMessage,
@@ -70,7 +71,7 @@ export default function App() {
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>([]);
 
-  // Bonus: Voice Ordering (STT + TTS) with English & Hindi/Hinglish toggle
+  // Bonus: Voice Ordering (STT + TTS) with English & Hinglish toggle
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [voiceLang, setVoiceLang] = useState<"en-IN" | "hi-IN">("en-IN");
@@ -166,8 +167,8 @@ export default function App() {
       .replace(/\s+/g, " ")
       .trim();
     const utterance = new SpeechSynthesisUtterance(cleaned.slice(0, 350));
-    const hasHindi = /[\u0900-\u097F]/.test(cleaned);
-    utterance.lang = hasHindi ? "hi-IN" : voiceLang;
+    const hasDevanagari = /[\u0900-\u097F]/.test(cleaned);
+    utterance.lang = hasDevanagari ? "hi-IN" : "en-IN";
     window.speechSynthesis.speak(utterance);
   };
 
@@ -320,7 +321,8 @@ export default function App() {
         else interimText += chunk;
       }
 
-      const liveText = (finalText || interimText).trim();
+      const rawLive = (finalText || interimText).trim();
+      const liveText = voiceLang === "hi-IN" ? toHinglish(rawLive) : rawLive;
       if (liveText) {
         latestTranscript = liveText;
         setInput(liveText);
@@ -330,7 +332,11 @@ export default function App() {
         sent = true;
         rec.stop();
         setListening(false);
-        void sendMessage(finalText.trim());
+        const readyText =
+          voiceLang === "hi-IN"
+            ? toHinglish(finalText.trim())
+            : finalText.trim();
+        void sendMessage(readyText);
       }
     };
 
@@ -338,7 +344,7 @@ export default function App() {
       setListening(false);
       if (e.error === "language-not-supported") {
         setVoiceError(
-          "Hindi (hi-IN) is not supported by this browser's Speech API. Use Chrome/Edge or switch to EN.",
+          "Hinglish (hi-IN) speech recognition is not supported in this browser. Use Chrome/Edge or switch to EN.",
         );
       } else if (e.error === "no-speech") {
         setVoiceError(
@@ -589,7 +595,7 @@ export default function App() {
             <button
               type="button"
               onClick={toggleVoiceInput}
-              title={`Voice ordering (${voiceLang === "hi-IN" ? "Hindi / Hinglish" : "English"})`}
+              title={`Voice ordering (${voiceLang === "hi-IN" ? "Hinglish" : "English"})`}
               className={`p-2.5 rounded-xl border transition cursor-pointer shrink-0 ${
                 listening
                   ? "border-rose-500 bg-rose-500/20 text-rose-300 animate-pulse"
@@ -610,14 +616,14 @@ export default function App() {
                 setVoiceLang((l) => (l === "en-IN" ? "hi-IN" : "en-IN"));
               }}
               disabled={listening}
-              title="Switch voice recognition language (English / Hindi-Hinglish)"
+              title="Switch voice recognition language (English / Hinglish)"
               className={`px-2.5 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer shrink-0 ${
                 voiceLang === "hi-IN"
                   ? "border-orange-500/60 bg-orange-500/15 text-orange-300"
                   : "border-slate-700 bg-slate-950 text-slate-300 hover:border-orange-500/50"
               }`}
             >
-              {voiceLang === "hi-IN" ? "हिं / HI" : "EN"}
+              {voiceLang === "hi-IN" ? "Hinglish" : "EN"}
             </button>
 
             <input
@@ -627,7 +633,7 @@ export default function App() {
               placeholder={
                 listening
                   ? voiceLang === "hi-IN"
-                    ? "Listening (Hindi/Hinglish)... speak your order"
+                    ? "Listening (Hinglish)... speak your order"
                     : "Listening (English)... speak your order"
                   : "Ask Genie to order food, edit cart, or track orders..."
               }
