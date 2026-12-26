@@ -5,7 +5,7 @@
 Genie eats its own dog food: the React web app calls `POST /api/chat/stream`, which runs the Genie agent connected as a real **MCP Client** (`StreamableHTTPClientTransport`) to our own stateless Streamable HTTP `/mcp` server using the user's Bearer JWT. Both Genie and external MCP clients (Claude Desktop, Cursor, MCP Inspector, and automated graders) execute the exact same 8 tool handlers and server-side guardrails.
 
 ```text
-[ React Web UI (Streaming Chat + Markdown + Voice + Live Cart + SSE Orders) ]
+[ React Web UI (Streaming Chat + Markdown + EN/Hinglish Voice + Live Cart + SSE Orders) ]
         |                         |                         |
         | POST /api/chat/stream   | GET /api/orders/stream  | REST /api/*
         v                         v                         v
@@ -31,14 +31,14 @@ Genie eats its own dog food: the React web app calls `POST /api/chat/stream`, wh
 ```
 
 ### Deployment Topology
-- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 deployed on **Vercel**.
-- **Backend & Remote MCP Server:** Persistent Node.js + Express service on **Render** (chosen over serverless functions to reliably support long-lived Streamable HTTP MCP requests, SSE chat/order streams, and the in-process order-lifecycle simulator).
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 deployed on **Vercel** (`https://twiggy-genie-chi-sable.vercel.app/`).
+- **Backend & Remote MCP Server:** Persistent Node.js + Express service on **Render** (`https://twiggy-genie-api-wrk9.onrender.com`), chosen over serverless functions to reliably support long-lived Streamable HTTP MCP requests, SSE chat/order streams, and the in-process order-lifecycle simulator.
 - **Database:** **Neon PostgreSQL** accessed via connection pooling (`pg` + Drizzle ORM).
 - **LLM Provider:** **NVIDIA NIM** (`nvidia/nemotron-3.5-lightning-30b-a3b`) via the OpenAI-compatible Chat Completions API with streaming tool calls.
 
 ---
 
-## 2. Database Schema (PostgreSQL + Drizzle ORM)
+## 2. Data Model (PostgreSQL + Drizzle ORM)
 
 Six normalized tables (`backend/src/db/schema.ts`) enforce per-user data isolation via foreign keys and composite unique indexes:
 
@@ -115,4 +115,16 @@ Genie separates **underspecified or invalid-reference requests** from **actionab
 - **Streaming Chat & Tool Trace (G1):** `POST /api/chat/stream` emits typed SSE events (`status`, `tool_call`, `tool_result`, `token`, `cart`, `done`, `error`), syncing the expandable tool-call cards and Live Cart panel in real time.
 - **Preference Memory (G2):** Recent user orders from PostgreSQL are summarized into Genie's system prompt so repeat requests ("my usual") resolve without extra prompts.
 - **Live Order Tracking (G3):** `simulator.service.ts` transitions orders (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) on 8-second intervals, emitting per-user events over `GET /api/orders/stream` (SSE) directly into both the chat timeline and the Orders panel.
-- **Voice Ordering & Hinglish (Bonus):** The frontend integrates browser Web Speech API (`en-IN` Speech-to-Text mic input + SpeechSynthesis read-aloud toggle), paired with native Hinglish prompt handling and IST time-of-day context.
+- **Voice Ordering & Romanized Hinglish (Bonus):** The frontend integrates the browser Web Speech API with an `EN` / `Hinglish` toggle (`en-IN` and `hi-IN` acoustic models), live interim transcription, a client-side Devanagari-to-Hinglish transliterator (`frontend/src/utils/hinglish.ts`), and SpeechSynthesis read-aloud. The backend enforces Romanized Hinglish replies whenever users speak or write in Hinglish/Hindi and injects IST time-of-day context.
+
+---
+
+## 6. Architectural Trade-offs
+
+| Decision | Chosen Approach | Trade-off & Production Next Step |
+| :--- | :--- | :--- |
+| **Backend Hosting** | Persistent Express server on Render | Avoids serverless timeouts for SSE streams and Streamable HTTP MCP, at the cost of free-tier cold starts (~30–45s after 15m idle). Production would run on an always-on container. |
+| **MCP Transport** | Stateless per-request `McpServer` over Streamable HTTP | Eliminates sticky-session issues across HTTP requests and cleanly isolates per-user Bearer JWTs, with minor per-request initialization overhead. |
+| **Session & Simulator State** | In-memory `AgentSession` map & `setTimeout` order simulator | Fast to ship with zero extra infra, but resets on server restart and doesn't scale horizontally across replicas. Production would move both to Redis + BullMQ. |
+| **Hinglish Voice Input** | Browser Web Speech API (`hi-IN`) + client-side Devanagari-to-Hinglish transliterator | Zero inference cost and instant interim streaming, but depends on Chrome/Edge `hi-IN` browser support. Production would add a server-side Whisper STT fallback for Firefox/Safari. |
+| **Guardrail Placement** | Enforced deterministically in backend services & `/mcp` handlers (not just system prompts) | Slightly more validation code and DB queries per call, but guarantees 0 diet/allergen/replay violations even from external MCP clients or prompt injections. |

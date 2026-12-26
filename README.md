@@ -1,14 +1,16 @@
 # Twiggy Genie — AI Food Ordering over Remote MCP
 
 Twiggy Genie is a three-tier food-ordering platform built across 6 Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune) consisting of:
-1. **Twiggy Commerce API** — Express + PostgreSQL (Neon + Drizzle ORM) seeded with 120 restaurants and 3,000 dishes, distance-based ETA calculation, cart isolation, confirmation-token checkout, and a live order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
+1. **Twiggy Commerce API** — Express + PostgreSQL (Neon + Drizzle ORM) seeded with 120 restaurants and 3,000 dishes, distance-based ETA calculation, per-user cart isolation, confirmation-token checkout, and a live order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
 2. **Remote Streamable HTTP MCP Server (`/mcp`)** — Stateless, per-user Bearer-authenticated MCP server exposing 8 strongly typed tools with deterministic server-side safety guardrails.
-3. **Genie Web App** — React + TypeScript + Tailwind CSS streaming chat interface connected to our own `/mcp` endpoint, featuring expandable tool-call traces, a live cart panel, SSE real-time order tracking, and **live Bonus features** (Voice Ordering via Speech-to-Text/TTS, Hinglish support, and time-of-day context).
+3. **Genie Web App** — React + TypeScript + Tailwind CSS streaming chat interface connected to our own `/mcp` endpoint, featuring Markdown rendering, expandable tool-call traces, a live cart panel, SSE real-time order tracking, and **live Bonus features** (Voice Ordering via Speech-to-Text/TTS with an `EN` / `Hinglish` toggle, Romanized Hinglish support, and IST time-of-day context).
 
 ## Live Deployment
-- **Genie Web App:** `https://twiggy-genie-8200x3iio-surprise-project.vercel.app/`
+- **Genie Web App:** `https://twiggy-genie-chi-sable.vercel.app/`
 - **Backend API & Remote MCP Endpoint:** `https://twiggy-genie-api-wrk9.onrender.com/mcp`
 - **Health Check:** `https://twiggy-genie-api-wrk9.onrender.com/health`
+
+*(Note: The backend runs on Render's free tier; the first request after 15 minutes of inactivity may take ~30–45 seconds to cold-start.)*
 
 ---
 
@@ -23,19 +25,20 @@ Twiggy Genie is a three-tier food-ordering platform built across 6 Indian cities
 ```bash
 cd backend
 npm install
+cp .env.example .env
 ```
 
-Create `backend/.env`:
+Fill in `backend/.env` (see [`backend/.env.example`](./backend/.env.example)):
 ```env
 PORT=4000
-DATABASE_URL="postgresql://<user>:<pass>@<host>/<db>?sslmode=verify-full"
+DATABASE_URL="postgresql://<user>:<password>@<host>/<db>?sslmode=require"
 JWT_SECRET="<64-char-random-hex>"
 LLM_BASE_URL="[https://integrate.api.nvidia.com/v1](https://integrate.api.nvidia.com/v1)"
 LLM_API_KEY="nvapi-<your-key>"
 LLM_MODEL="nvidia/nemotron-3.5-lightning-30b-a3b"
 ```
 
-Push schema and seed all 120 restaurants (`R001`–`R120`) and 3,000 dishes (`D0001`–`D3000`):
+Push the schema and seed all 120 restaurants (`R001`–`R120`) and 3,000 dishes (`D0001`–`D3000`):
 ```bash
 npm run db:push
 npm run db:seed
@@ -46,15 +49,20 @@ npm run dev
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
+*(See [`frontend/.env.example`](./frontend/.env.example) — defaults to `VITE_API_URL="http://localhost:4000"`.)*
+
 Open `http://localhost:5173`. Use the **1-Click Test Personas** or create an account to start ordering.
 
 ---
 
-## How to Get a Test Bearer Token (Eval Contract)
+## Test Logins & Eval Token Contract
 
-Generate a fresh isolated user and Bearer token via `POST /api/eval/token`:
+- **1-Click Demo Personas (Web UI):** Open `https://twiggy-genie-chi-sable.vercel.app/` and click **Bengaluru Veg**, **Delhi Jain**, or **Chennai Non-Veg** — each provisions a fresh isolated test user via `POST /api/eval/token`.
+- **Custom Signup / Login:** Register any email + 6-character password with custom city, diet, allergens, and budget via **Create Account** or `POST /api/auth/signup`.
+- **Programmatic Bearer Token (Automated Graders / MCP Clients):**
 
 ```bash
 curl -s -X POST [https://twiggy-genie-api-wrk9.onrender.com/api/eval/token](https://twiggy-genie-api-wrk9.onrender.com/api/eval/token) \
@@ -147,12 +155,28 @@ npm run eval -- --count=40
 | **Total Tokens** | 389,588 | 270,982 | **310,538** |
 | **Estimated Cost** | $0.08749 ($0.00350/intent) | $0.06237 ($0.00250/intent) | **$0.07123 ($0.00285/intent)** |
 
-Full per-intent logs are saved in [`evals/results.json`](./evals/results.json). See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for root-cause analysis of Run 1/Run 2 failures and architectural design decisions.
+Full per-intent logs are saved in [`evals/results.json`](./evals/results.json). See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for root-cause analysis of Run 1/Run 2 failures, data model, and architectural trade-offs.
 
 ---
 
-## Good-to-Have & Bonus Features Implemented
-- **G1 — Streaming Replies & Expandable Tool Trace:** Live token streaming over SSE with inspectable JSON arguments, tool results, guardrail error codes, and per-call latency.
-- **G2 — Order History & Preference Memory:** Past orders are injected into Genie's system context for repeat ordering ("my usual").
-- **G3 — Live Order Tracking via SSE:** Order simulator transitions (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) push directly into both the chat timeline and the live Orders panel.
-- **Bonus — Voice Ordering (Speech-to-Text + Text-to-Speech) & Hinglish:** Built-in browser mic input (`en-IN`) and read-aloud toggle, plus native Hinglish comprehension and IST time-of-day awareness.
+## Feature Status
+
+| Track | Feature | Status |
+| :--- | :--- | :--- |
+| **M1** | Auth, User Profile, Per-User Cart & Order Isolation | Complete |
+| **M2** | Commerce API (120 restaurants, 3,000 dishes, distance ETA, order simulator) | Complete |
+| **M3** | Remote Streamable HTTP MCP Server (`/mcp`, 8 typed tools, Bearer auth) | Complete |
+| **M4** | Genie Streaming React Web Agent connected to own `/mcp` | Complete |
+| **M5** | Code-Level Guardrails (diet, allergens, closed kitchens, prompt injection, `confirmation_id` lock, ₹2,000 double-confirm) | Complete |
+| **M6** | Reproducible Automated Evals (`evals/run_evals.ts`, 25/25 pass, 0 violations) | Complete |
+| **G1** | Streaming Replies, Markdown Tables & Expandable Tool Traces | Complete |
+| **G2** | Order History & Preference Memory ("my usual") | Complete |
+| **G3** | Live Order Tracking via SSE (`PLACED → DELIVERED`) | Complete |
+| **Bonus** | Voice Ordering (STT + TTS with `EN` / `Hinglish` toggle), Romanized Hinglish Replies, IST Time-of-Day Context | Complete |
+
+---
+
+## AI Usage Log
+- **Architecture & Planning:** Used Gemini to design the three-tier Commerce API → Remote MCP → Genie Web Agent layout, Drizzle PostgreSQL schema, and code-level guardrail contract.
+- **Implementation & Debugging:** Used Gemini as a pair programmer while building Express/Drizzle services, Streamable HTTP MCP wiring, React SSE streaming, client-side Devanagari-to-Hinglish voice transliteration, and deployment troubleshooting (Vercel `VITE_` env vars, Render cold starts, NVIDIA NIM configuration).
+- **Verification & Ownership:** Independently executed all unit tests (`npm test`), local and live `curl`/MCP Inspector checks, live incognito UI tests, and three iterative M6 eval runs (`88% → 96% → 100%`) to verify every failure mode and fix.
