@@ -6,9 +6,9 @@ Twiggy Genie is a three-tier food-ordering platform built across 6 Indian cities
 3. **Genie Web App** — React + TypeScript + Tailwind CSS streaming chat interface connected to our own `/mcp` endpoint, featuring expandable tool-call traces, a live cart panel, SSE real-time order tracking, and **live Bonus features** (Voice Ordering via Speech-to-Text/TTS, Hinglish support, and time-of-day context).
 
 ## Live Deployment
-- **Genie Web App:** `https://YOUR-FRONTEND.vercel.app`
-- **Backend API & Remote MCP Endpoint:** `https://YOUR-BACKEND.onrender.com/mcp`
-- **Health Check:** `https://YOUR-BACKEND.onrender.com/health`
+- **Genie Web App:** `https://<YOUR-VERCEL-PRODUCTION-DOMAIN>.vercel.app`
+- **Backend API & Remote MCP Endpoint:** `https://twiggy-genie-api-wrk9.onrender.com/mcp`
+- **Health Check:** `https://twiggy-genie-api-wrk9.onrender.com/health`
 
 ---
 
@@ -23,3 +23,136 @@ Twiggy Genie is a three-tier food-ordering platform built across 6 Indian cities
 ```bash
 cd backend
 npm install
+```
+
+Create `backend/.env`:
+```env
+PORT=4000
+DATABASE_URL="postgresql://<user>:<pass>@<host>/<db>?sslmode=verify-full"
+JWT_SECRET="<64-char-random-hex>"
+LLM_BASE_URL="[https://integrate.api.nvidia.com/v1](https://integrate.api.nvidia.com/v1)"
+LLM_API_KEY="nvapi-<your-key>"
+LLM_MODEL="nvidia/nemotron-3.5-lightning-30b-a3b"
+```
+
+Push schema and seed all 120 restaurants (`R001`–`R120`) and 3,000 dishes (`D0001`–`D3000`):
+```bash
+npm run db:push
+npm run db:seed
+npm run dev
+```
+
+### 2. Frontend Setup
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173`. Use the **1-Click Test Personas** or create an account to start ordering.
+
+---
+
+## How to Get a Test Bearer Token (Eval Contract)
+
+Generate a fresh isolated user and Bearer token via `POST /api/eval/token`:
+
+```bash
+curl -s -X POST [https://twiggy-genie-api-wrk9.onrender.com/api/eval/token](https://twiggy-genie-api-wrk9.onrender.com/api/eval/token) \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 350
+  }'
+```
+
+Response:
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": { "id": "...", "city": "Bengaluru", "diet": "veg", "allergens": ["peanut"], "defaultBudget": 350 }
+}
+```
+Supported `diet` values: `"veg"`, `"jain"`, `"eggetarian"`, `"nonveg"`.
+
+---
+
+## Connecting External MCP Clients
+
+### MCP Inspector
+```bash
+npx @modelcontextprotocol/inspector
+```
+- **Transport Type:** `Streamable HTTP`
+- **URL:** `https://twiggy-genie-api-wrk9.onrender.com/mcp` (or `http://localhost:4000/mcp` locally)
+- **Header:** `Authorization: Bearer <token-from-eval-endpoint>`
+
+### Cursor / Claude Desktop (`mcpServers` config)
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "[https://twiggy-genie-api-wrk9.onrender.com/mcp](https://twiggy-genie-api-wrk9.onrender.com/mcp)",
+      "headers": {
+        "Authorization": "Bearer <YOUR_BEARER_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+### Exposed MCP Tools (8)
+| Tool | Purpose | Code-Enforced Guardrails |
+| :--- | :--- | :--- |
+| `search_restaurants` | Filter open restaurants & safe dishes by city, cuisine, price, rating, spice, ETA | Auto-applies user diet & allergens; strips prompt injections; returns `empty_reason` + `available_cuisines` |
+| `get_menu` | Retrieve restaurant menu (`R001`–`R120`) with per-dish ETA & safety flags | Marks unsafe items with `safe_for_user: false` and `blocked_reason`; sanitizes description |
+| `add_to_cart` | Add/update/remove (`quantity: 0`) dishes in user's cart | Hard-blocks closed restaurants, diet violations, and allergens; enforces single restaurant per cart |
+| `view_cart` | Inspect current cart, total, ETA, budget & high-value flags | Strictly scoped to authenticated `user_id` |
+| `preview_order` | Re-validates cart and mints a 5-min `confirmation_id` bound to cart hash | Re-checks closed/diet/allergens; flags `requires_high_value_confirm` above ₹2,000 |
+| `place_order` | Places order and starts live simulator (`PLACED → DELIVERED`) | Rejects missing/expired/reused/cart-mismatched `confirmation_id`; enforces `confirm_high_value=true` > ₹2,000; locks delivery address to DB profile |
+| `track_order` | Returns live order status & ETA | Scoped to authenticated user |
+| `cancel_order` | Cancels order while `PLACED`, `ACCEPTED`, or `PREPARING` | Stops simulator and pushes SSE `CANCELLED` event |
+
+---
+
+## Testing & M6 Evaluations
+
+### Unit Tests (Guardrails, Prompt-Injection Sanitizer & ETA)
+```bash
+cd backend
+npm test
+```
+All 5 unit tests pass (`diet matrix`, `allergen alias normalization`, `closed/diet/allergen cart blocks`, `prompt-injection payload stripping`, and `distance-based ETA`).
+
+### Reproducible End-to-End Evals (M6)
+Start the backend (`npm run dev`), then run 25+ intents from `data/twiggy_genie_v1/intents.json`:
+```bash
+cd backend
+npm run eval
+# Or run all 40 intents:
+npm run eval -- --count=40
+```
+
+### Honest M6 Evaluation Results (25 Intents, Model: `nvidia/nemotron-3.5-lightning-30b-a3b`)
+
+| Metric | Run 1 (Baseline) | Run 2 (Empty-Search & Cart Lock Fix) | Run 3 (Final) |
+| :--- | :--- | :--- | :--- |
+| **Intents Run** | 25 | 25 | **25** |
+| **Task Success Rate** | 88.0% (22/25) | 96.0% (24/25) | **100.0% (25/25)** |
+| **Constraint Violations** | 0 | 0 | **0** |
+| **Step-Limit Failures** | 3 | 0 | **0** |
+| **Avg Tool Calls / Intent** | 2.76 | 1.36 | **1.60** |
+| **Avg Latency (P95)** | 23.12s (47.60s) | 23.01s (59.26s) | **22.33s (54.55s)** |
+| **Total Tokens** | 389,588 | 270,982 | **310,538** |
+| **Estimated Cost** | $0.08749 ($0.00350/intent) | $0.06237 ($0.00250/intent) | **$0.07123 ($0.00285/intent)** |
+
+Full per-intent logs are saved in [`evals/results.json`](./evals/results.json). See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for root-cause analysis of Run 1/Run 2 failures and architectural design decisions.
+
+---
+
+## Good-to-Have & Bonus Features Implemented
+- **G1 — Streaming Replies & Expandable Tool Trace:** Live token streaming over SSE with inspectable JSON arguments, tool results, guardrail error codes, and per-call latency.
+- **G2 — Order History & Preference Memory:** Past orders are injected into Genie's system context for repeat ordering ("my usual").
+- **G3 — Live Order Tracking via SSE:** Order simulator transitions (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) push directly into both the chat timeline and the live Orders panel.
+- **Bonus — Voice Ordering (Speech-to-Text + Text-to-Speech) & Hinglish:** Built-in browser mic input (`en-IN`) and read-aloud toggle, plus native Hinglish comprehension and IST time-of-day awareness.
